@@ -1,0 +1,40 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: pedido-service
+  datasource:
+    url: jdbc:h2:mem:pedidodb
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+servicos:
+  catalogo-url: ${CATALOGO_URL:http://localhost:8081}
+  estoque-url: ${ESTOQUE_URL:http://localhost:8082}
+  pagamento-url: ${PAGAMENTO_URL:http://localhost:8083}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      pagamento:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        minimum-number-of-calls: 3
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 2
+        automatic-transition-from-open-to-half-open-enabled: true
+        register-health-indicator: true
+        ignore-exceptions:
+          - org.springframework.web.client.HttpClientErrorException
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers
+  health:
+    circuitbreakers:
+      enabled: true
